@@ -1,0 +1,89 @@
+# InsertForge
+
+Generate realistic dummy `INSERT` statements from your `CREATE TABLE` schema.
+
+InsertForge parses a SQL schema, understands primary keys, unique constraints, and foreign keys, and writes copy-ready `INSERT` statements in dependency order. Everything runs locally in the browser — no schema or data is uploaded.
+
+## Features
+
+- **3 SQL dialects** — PostgreSQL, MySQL, SQLite
+- **FK-aware generation** — parent rows are created first and child foreign keys point at real IDs
+- **Composite keys** — composite primary keys and unique constraints are respected
+- **Realistic values** — names, emails, addresses, prices, statuses, timestamps, UUIDs, JSON, enums, and more
+- **Per-table row counts** — set counts manually or with quick presets
+- **Reproducible output** — seeded random generator, with a one-click reroll
+- **Copy / download** — copy the SQL or save it as a `.sql` file
+- **Relationship warnings** — detects missing parent rows, cycles, and impossible unique combinations
+- **No backend** — all parsing and generation happens in the browser
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite (usually `http://localhost:5173`).
+
+```bash
+npm test       # run parser + generator tests
+npm run build  # type-check and create a production build
+npm run preview
+```
+
+## How it works
+
+1. **Database** — choose PostgreSQL, MySQL, or SQLite.
+2. **Schema** — paste `CREATE TABLE` statements, upload a `.sql` file, or load the example schema.
+3. **Row counts** — choose how many rows each table should receive and adjust generator options.
+4. **INSERTs** — copy or download the generated statements.
+
+## Supported schema syntax
+
+- `CREATE TABLE` with inline and table-level constraints
+- `CREATE TYPE ... AS ENUM` (PostgreSQL) and inline `ENUM(...)` (MySQL)
+- `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY`
+- `ALTER TABLE ... ADD COLUMN` (including inline `REFERENCES`)
+- Primary keys, unique constraints, `NOT NULL`, defaults, checks, comments
+- Auto-increment / identity columns (`SERIAL`, `AUTO_INCREMENT`, `AUTOINCREMENT`, `GENERATED ... AS IDENTITY`)
+- Generated / computed columns (skipped in the output)
+- Quoted identifiers (`"users"`, `` `users` ``, `[users]`) and schema-qualified names
+- Arrays, `JSON`/`JSONB`, `UUID`, `TIMESTAMPTZ`, `NUMERIC(p,s)`, `BYTEA`, and other common types
+
+Unrelated statements such as `CREATE INDEX`, `INSERT`, `DROP TABLE`, or MySQL `SET` statements are ignored.
+
+## Foreign key behavior
+
+Tables are emitted in topological order. Foreign key values are copied from rows that were already generated, so generated SQL is internally consistent.
+
+- **Composite foreign keys** copy all referenced columns as a tuple.
+- **One-to-one relationships** (unique foreign keys) avoid duplicate parent rows where possible.
+- **Self-references** can point at the current row or any previously generated row.
+- **Cycles** are detected and reported. Values are predicted from the parent's deterministic keys, but inserting cyclic rows may still require deferrable constraints.
+- **Missing parent tables** or **0-row parents** produce warnings and placeholder / `NULL` values depending on nullability.
+- **Auto-increment IDs** are included by default so foreign keys are exact. Turn this off to let the database assign IDs; the output then assumes IDs start at 1 and the target tables are empty.
+
+## Project structure
+
+```
+src/
+  App.tsx                 wizard UI
+  components/Icons.tsx    inline SVG icons
+  styles.css              dark responsive styling
+  lib/sql/
+    lexer.ts              SQL tokenizer
+    parser.ts             CREATE TABLE / ALTER TABLE parser
+    typeInfo.ts           type normalization and enum resolution
+    values.ts             seeded value generation and SQL serialization
+    generator.ts          dependency ordering, FK resolution, INSERT output
+    examples.ts           example schemas per dialect
+    types.ts              shared TypeScript types
+    __tests__/            parser and generator tests
+```
+
+## Tech stack
+
+- React 18 + TypeScript
+- Vite
+- Vitest
+- No runtime UI or database dependencies
