@@ -90,6 +90,8 @@ export interface ParseResult {
 export interface GeneratorOptions {
   dialect: Dialect;
   counts: Record<string, number>;
+  /** First integer primary-key value per table. Defaults to 1. */
+  startIds?: Record<string, number>;
   batchSize: number;
   /** 0..1 */
   nullChance: number;

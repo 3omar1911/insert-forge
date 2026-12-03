@@ -1,3 +1,4 @@
+import { getIntegerIdColumn } from './identifiers';
 import type { ColumnDef, Dialect, TableDef } from './types';
 
 const FIRST_NAMES = [
@@ -62,6 +63,45 @@ const LOREM = [
   'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim',
   'ad', 'minim', 'veniam', 'quis', 'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi',
   'aliquip', 'ex', 'ea', 'commodo', 'consequat',
+];
+
+const PRODUCT_DESCRIPTION_SENTENCES = [
+  'A versatile option designed for everyday use.',
+  'Built with quality materials and attention to detail.',
+  'A practical choice that balances comfort, durability, and value.',
+  'Designed to fit easily into your daily routine.',
+  'A reliable pick for both everyday tasks and special occasions.',
+  'Thoughtfully made to deliver consistent results over time.',
+  'A clean, modern design that works well in a variety of settings.',
+  'An easy-to-use option with a focus on simplicity and performance.',
+  'A well-rounded selection that meets the needs of busy users.',
+  'Made for people who value quality and straightforward functionality.',
+];
+
+const PERSON_DESCRIPTION_SENTENCES = [
+  'A detail-oriented professional with a focus on quality and follow-through.',
+  'Experienced in collaborating with cross-functional teams and delivering results.',
+  'Curious by nature, with an interest in learning and thoughtful execution.',
+  'Comfortable working independently and communicating clearly with stakeholders.',
+  'Known for a calm, practical approach to complex problems.',
+  'Brings a strong mix of technical skill, empathy, and reliability.',
+  'Motivated by clean work, clear communication, and steady improvement.',
+  'A dependable teammate who enjoys turning ideas into useful outcomes.',
+  'Focused on building thoughtful solutions that are easy to maintain.',
+  'Brings energy, curiosity, and a willingness to help others succeed.',
+];
+
+const GENERIC_DESCRIPTION_SENTENCES = [
+  'A clear and practical option designed for everyday use.',
+  'Built with attention to detail and a focus on reliability.',
+  'A flexible choice that works well across a range of situations.',
+  'Designed to be simple, useful, and easy to work with.',
+  'A thoughtful option that balances quality, clarity, and value.',
+  'Made to deliver consistent results without unnecessary complexity.',
+  'A well-rounded selection with a focus on long-term usefulness.',
+  'An adaptable option that fits neatly into existing workflows.',
+  'A dependable choice for teams that value clarity and efficiency.',
+  'Created with a focus on quality, usability, and steady performance.',
 ];
 
 export function hashString(input: string): number {
@@ -156,13 +196,151 @@ function truncate(value: string, maxLength?: number): string {
   return value.slice(0, maxLength);
 }
 
+function nameTokens(name: string): string[] {
+  return name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+const DESCRIPTION_TOKENS = new Set([
+  'description',
+  'desc',
+  'summary',
+  'bio',
+  'about',
+  'note',
+  'notes',
+  'comment',
+  'comments',
+  'message',
+  'body',
+  'excerpt',
+  'caption',
+  'details',
+  'content',
+]);
+
+const DESCRIPTION_EXCLUDED_TOKENS = new Set([
+  'id',
+  'uuid',
+  'key',
+  'code',
+  'type',
+  'kind',
+  'status',
+  'slug',
+  'url',
+  'uri',
+  'path',
+  'name',
+  'title',
+  'label',
+  'flag',
+  'count',
+  'number',
+  'num',
+  'total',
+  'amount',
+  'size',
+  'length',
+  'email',
+  'phone',
+]);
+
+function isDescriptionColumn(name: string): boolean {
+  const tokens = nameTokens(name);
+  if (!tokens.some((token) => DESCRIPTION_TOKENS.has(token))) return false;
+  return !tokens.some((token) => DESCRIPTION_EXCLUDED_TOKENS.has(token));
+}
+
+function isShortDescription(name: string): boolean {
+  return /(^|_)(short|summary|excerpt|caption|bio)(_|$)/.test(name.toLowerCase());
+}
+
+function isIpColumn(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower === 'ip' ||
+    lower === 'ip_address' ||
+    lower === 'ipaddress' ||
+    lower === 'ip_addr' ||
+    lower === 'ipaddr' ||
+    lower === 'remote_addr' ||
+    lower === 'ipv4' ||
+    lower === 'ipv6' ||
+    lower.endsWith('_ip') ||
+    lower.startsWith('ip_') ||
+    lower.startsWith('ipv4') ||
+    lower.startsWith('ipv6') ||
+    lower.includes('_ip_')
+  );
+}
+
+function descriptionSentencePool(kind: string): readonly string[] {
+  if (kind === 'person') return PERSON_DESCRIPTION_SENTENCES;
+  if (kind === 'product' || kind === 'category') return PRODUCT_DESCRIPTION_SENTENCES;
+  return GENERIC_DESCRIPTION_SENTENCES;
+}
+
+function takeSentences(
+  rng: () => number,
+  pool: readonly string[],
+  count: number,
+): string[] {
+  const remaining = [...pool];
+  const selected: string[] = [];
+  for (let i = 0; i < count && remaining.length > 0; i++) {
+    const index = Math.floor(rng() * remaining.length) % remaining.length;
+    selected.push(remaining[index]);
+    remaining.splice(index, 1);
+  }
+  return selected;
+}
+
+function descriptionFor(
+  rng: () => number,
+  options: { short?: boolean; maxLength?: number; kind?: string } = {},
+): string {
+  const short = options.short ?? false;
+  const sentenceCount = short ? 1 : randomInt(rng, 2, 4);
+  const pool = descriptionSentencePool(options.kind ?? 'generic');
+  const parts = takeSentences(rng, pool, sentenceCount);
+  let text = parts.join(' ');
+
+  if (options.maxLength !== undefined) {
+    const limit = Math.max(0, options.maxLength);
+    if (limit === 0) return '';
+    if (text.length > limit) {
+      const cut = text.slice(0, Math.max(0, limit - 1));
+      const lastSpace = cut.lastIndexOf(' ');
+      const trimmed = lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+      text = `${trimmed.replace(/[.,;:!?]+$/, '')}.`;
+      if (text.length > limit) text = text.slice(0, limit);
+    }
+  }
+  return text;
+}
+
 function uniqueText(column: ColumnDef, table: TableDef, index: number, seed: number): string {
   const name = column.name.toLowerCase();
   const n = index + 1;
   let base = `${column.name}_${n}`;
   let suffix = `_${n}`;
 
-  if (name.includes('email')) {
+  if (isDescriptionColumn(name)) {
+    const uniqueSuffix = ` (${n}).`;
+    const budget = column.type.maxLength
+      ? Math.max(0, column.type.maxLength - uniqueSuffix.length)
+      : undefined;
+    const rng = rngFor(seed, table.name, column.name, 'description', n);
+    base = descriptionFor(rng, {
+      short: isShortDescription(name),
+      maxLength: budget,
+      kind: tableKind(table),
+    }).replace(/\.$/, '');
+    suffix = uniqueSuffix;
+  } else if (name.includes('email')) {
     const first = pick(rngFor(seed, table.name, column.name, 'first', n), FIRST_NAMES);
     const last = pick(rngFor(seed, table.name, column.name, 'last', n), LAST_NAMES);
     base = `${first.toLowerCase()}.${last.toLowerCase()}`;
@@ -224,6 +402,7 @@ export function generateUniqueValue(
   column: ColumnDef,
   index: number,
   seed: number,
+  startId = 1,
 ): unknown {
   const type = column.type;
   const n = index + 1;
@@ -236,8 +415,12 @@ export function generateUniqueValue(
 
   switch (type.category) {
     case 'integer':
-    case 'bigint':
-      return n;
+    case 'bigint': {
+      const idColumn = getIntegerIdColumn(table);
+      return idColumn?.name.toLowerCase() === column.name.toLowerCase()
+        ? startId + index
+        : n;
+    }
     case 'decimal':
       return n;
     case 'float':
@@ -315,6 +498,13 @@ function generateTextValue(
   if (name === 'tags' || name.endsWith('_tags')) {
     return Array.from({ length: randomInt(rng, 1, 3) }, () => pick(rng, TAGS)).join(',');
   }
+  if (isDescriptionColumn(name)) {
+    return descriptionFor(rng, {
+      short: isShortDescription(name),
+      maxLength: column.type.maxLength,
+      kind,
+    });
+  }
   if (name.endsWith('_at') || name === 'last_login' || name === 'last_seen' || name === 'timestamp') {
     return randomTimestamp(rng, 2023, 2026);
   }
@@ -344,6 +534,9 @@ function generateTextValue(
   if (name.includes('phone') || name.includes('mobile') || name === 'tel') {
     return `+1-555-${pad(randomInt(rng, 100, 999))}-${pad(randomInt(rng, 1000, 9999))}`;
   }
+  if (isIpColumn(name)) {
+    return ipFor(rng);
+  }
   if (name.includes('address') || name === 'street' || name === 'street_address') {
     return `${randomInt(rng, 10, 9999)} ${pick(rng, STREETS)}`;
   }
@@ -351,7 +544,13 @@ function generateTextValue(
   if (name === 'state' || name === 'province' || name === 'region') return pick(rng, US_STATES);
   if (name === 'country' || name.includes('country_name')) return pick(rng, COUNTRIES);
   if (name.includes('country_code') || name === 'countrycode') return pick(rng, COUNTRY_CODES);
-  if (name.includes('postal') || name === 'zip' || name === 'zipcode' || name === 'postcode') {
+  if (
+    name.includes('postal') ||
+    name === 'zip' ||
+    name === 'zip_code' ||
+    name === 'zipcode' ||
+    name === 'postcode'
+  ) {
     return pad(randomInt(rng, 10000, 99999), 5);
   }
   if (name.includes('company') || name.includes('organization') || name.includes('organisation') || name === 'employer') {
@@ -365,9 +564,6 @@ function generateTextValue(
   }
   if (name.includes('image') || name.includes('avatar') || name.includes('photo') || name.includes('picture') || name.includes('thumbnail')) {
     return `https://picsum.photos/seed/${seed}-${index}-${slugify(column.name)}/400/400`;
-  }
-  if (name.includes('ip') || name === 'ip_address' || name === 'remote_addr') {
-    return ipFor(rng);
   }
   if (name.includes('password') || name.includes('secret') || name.includes('hash')) {
     return '$2b$12$K7yW1p3Qh8mZc5vR9sN2euY6tB4xL0aD3fG7jH1kM8nP5qS9uV2w';
@@ -392,10 +588,6 @@ function generateTextValue(
   }
   if (name === 'type' || name === 'kind' || name === 'category_type') {
     return pick(rng, ['standard', 'premium', 'basic', 'custom']);
-  }
-  if (name === 'description' || name.includes('summary') || name.includes('bio') || name.includes('about') || name.includes('notes') || name.includes('comment') || name.includes('message') || name.includes('content') || name === 'body') {
-    const words = Array.from({ length: randomInt(rng, 8, 16) }, () => pick(rng, LOREM));
-    return `${words.join(' ')}.`;
   }
   if (name === 'title' || name === 'subject' || name === 'headline') {
     if (kind === 'product') return `${pick(rng, PRODUCT_ADJECTIVES)} ${pick(rng, PRODUCT_NOUNS)}`;

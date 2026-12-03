@@ -3,6 +3,7 @@ import { Icon, type IconName } from './components/Icons';
 import { SeoContent } from './components/SeoContent';
 import { DIALECT_META, EXAMPLES } from './lib/sql/examples';
 import { generateInserts } from './lib/sql/generator';
+import { getIntegerIdColumn } from './lib/sql/identifiers';
 import { parseSchema } from './lib/sql/parser';
 import type {
   ColumnDef,
@@ -53,6 +54,14 @@ function isExampleDdl(text: string): boolean {
 
 function initialCounts(): Record<string, number> {
   return Object.fromEntries(INITIAL_PARSE.tables.map((table) => [table.name, DEFAULT_COUNT]));
+}
+
+function initialStartIds(): Record<string, number> {
+  return Object.fromEntries(
+    INITIAL_PARSE.tables
+      .filter((table) => getIntegerIdColumn(table))
+      .map((table) => [table.name, 1]),
+  );
 }
 
 interface CountIssue {
@@ -231,6 +240,7 @@ export default function App() {
   const [parseResult, setParseResult] = useState<ParseResult>(INITIAL_PARSE);
   const [parsePending, setParsePending] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
+  const [startIds, setStartIds] = useState<Record<string, number>>(initialStartIds);
   const [options, setOptions] = useState<OptionsState>({
     batchSize: 50,
     nullChance: 10,
@@ -260,6 +270,15 @@ export default function App() {
           const next: Record<string, number> = {};
           for (const table of parsed.tables) {
             next[table.name] = previous[table.name] ?? DEFAULT_COUNT;
+          }
+          return next;
+        });
+        setStartIds((previous) => {
+          const next: Record<string, number> = {};
+          for (const table of parsed.tables) {
+            if (getIntegerIdColumn(table)) {
+              next[table.name] = previous[table.name] ?? 1;
+            }
           }
           return next;
         });
@@ -406,6 +425,13 @@ export default function App() {
     setResult(null);
   }
 
+  function updateStartId(tableName: string, value: number) {
+    const safe = Number.isFinite(value) ? Math.floor(value) : 1;
+    const clamped = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, safe));
+    setStartIds((previous) => ({ ...previous, [tableName]: clamped }));
+    setResult(null);
+  }
+
   function setAllCounts(value: number) {
     const clamped = Math.max(0, Math.min(100000, Math.floor(value)));
     setCounts(Object.fromEntries(tables.map((table) => [table.name, clamped])));
@@ -459,6 +485,11 @@ export default function App() {
       const generated = generateInserts(tables, {
         dialect,
         counts: Object.fromEntries(tables.map((table) => [table.name, counts[table.name] ?? 0])),
+        startIds: Object.fromEntries(
+          tables
+            .filter((table) => getIntegerIdColumn(table))
+            .map((table) => [table.name, startIds[table.name] ?? 1]),
+        ),
         batchSize: options.batchSize,
         nullChance: options.nullChance / 100,
         includeAutoIncrement: options.includeAutoIncrement,
@@ -518,6 +549,13 @@ export default function App() {
     setResult(null);
     setGenerationError(null);
     setCounts(Object.fromEntries(tables.map((table) => [table.name, DEFAULT_COUNT])));
+    setStartIds(
+      Object.fromEntries(
+        tables
+          .filter((table) => getIntegerIdColumn(table))
+          .map((table) => [table.name, 1]),
+      ),
+    );
   }
 
   function canVisit(target: Step): boolean {
@@ -810,8 +848,8 @@ export default function App() {
             <StepHeader
               step={3}
               icon="table"
-              title="How many rows per table?"
-              subtitle="Parent tables need enough rows to supply foreign keys. InsertForge picks valid IDs and detects impossible combinations."
+              title="Rows and starting IDs"
+              subtitle="Set row counts and choose where single-column integer primary keys begin. Parent tables need enough rows to supply foreign keys."
             />
             <div className="counts-layout">
               <div className="counts-card">
@@ -840,6 +878,8 @@ export default function App() {
                 <div className="count-list">
                   {tables.map((table) => {
                     const count = counts[table.name] ?? DEFAULT_COUNT;
+                    const idColumn = getIntegerIdColumn(table);
+                    const startId = startIds[table.name] ?? 1;
                     return (
                       <div className="count-row" key={table.name}>
                         <div className="count-table">
@@ -861,32 +901,56 @@ export default function App() {
                             </span>
                           </div>
                         </div>
-                        <div className="count-control">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={() => updateCount(table.name, count - 1)}
-                            disabled={count <= 0}
-                            aria-label={`Decrease rows for ${table.name}`}
-                          >
-                            −
-                          </button>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100000}
-                            value={count}
-                            onChange={(event) => updateCount(table.name, Number(event.target.value))}
-                            aria-label={`Rows for ${table.name}`}
-                          />
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={() => updateCount(table.name, count + 1)}
-                            aria-label={`Increase rows for ${table.name}`}
-                          >
-                            +
-                          </button>
+                        <div className="count-settings">
+                          {idColumn && (
+                            <label className="start-field">
+                              <span>Start ID</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={Number.MAX_SAFE_INTEGER}
+                                step={1}
+                                value={startId}
+                                onChange={(event) =>
+                                  updateStartId(table.name, Number(event.target.value))
+                                }
+                                aria-label={`Starting ID for ${table.name}`}
+                                title={`First value for ${table.name}.${idColumn.name}`}
+                              />
+                            </label>
+                          )}
+                          <div className="count-field">
+                            <span>Rows</span>
+                            <div className="count-control">
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                onClick={() => updateCount(table.name, count - 1)}
+                                disabled={count <= 0}
+                                aria-label={`Decrease rows for ${table.name}`}
+                              >
+                                −
+                              </button>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100000}
+                                value={count}
+                                onChange={(event) =>
+                                  updateCount(table.name, Number(event.target.value))
+                                }
+                                aria-label={`Rows for ${table.name}`}
+                              />
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                onClick={() => updateCount(table.name, count + 1)}
+                                aria-label={`Increase rows for ${table.name}`}
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     );

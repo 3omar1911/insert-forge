@@ -125,6 +125,53 @@ describe('generateInserts', () => {
     expect(() => JSON.parse(String(products.rows[0].metadata))).not.toThrow();
   });
 
+  it('generates sentence-style text for description columns instead of IP addresses', () => {
+    const ddl = `
+      CREATE TABLE articles (
+        id INTEGER PRIMARY KEY,
+        description TEXT NOT NULL,
+        short_description VARCHAR(500),
+        ip_address TEXT,
+        recipient_name TEXT
+      );
+      CREATE TABLE notes (
+        id INTEGER PRIMARY KEY,
+        description TEXT UNIQUE NOT NULL
+      );
+    `;
+    const parsed = parseSchema(ddl, 'sqlite');
+    const result = generateInserts(parsed.tables, {
+      dialect: 'sqlite',
+      counts: { articles: 12, notes: 5 },
+      batchSize: 20,
+      nullChance: 0,
+      includeAutoIncrement: true,
+      transaction: false,
+      seed: 42,
+    });
+    const articles = table(result, 'articles');
+    const ipPattern = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+    for (const row of articles.rows) {
+      const description = String(row.description);
+      expect(description).toContain(' ');
+      expect(description).toMatch(/[A-Z][^.]*\.$/);
+      expect(description).not.toMatch(ipPattern);
+      expect(String(row.short_description)).not.toMatch(ipPattern);
+      expect(String(row.ip_address)).toMatch(ipPattern);
+      expect(String(row.recipient_name)).not.toMatch(ipPattern);
+    }
+
+    const notes = table(result, 'notes');
+    const descriptions = notes.rows.map((row) => String(row.description));
+    expect(new Set(descriptions).size).toBe(descriptions.length);
+    for (const description of descriptions) {
+      expect(description).toContain(' ');
+      expect(description).toMatch(/\.$/);
+      expect(description).not.toMatch(ipPattern);
+    }
+  });
+
   it('can omit auto-increment IDs while keeping foreign keys consistent', () => {
     const result = generateExample('postgres', { includeAutoIncrement: false });
     const users = table(result, 'users');
@@ -138,6 +185,66 @@ describe('generateInserts', () => {
       expect(row.user_id).toBeGreaterThanOrEqual(1);
       expect(row.user_id).toBeLessThanOrEqual(users.rows.length);
     }
+  });
+
+  it('starts integer primary keys at configured values and keeps foreign keys consistent', () => {
+    const result = generateExample('postgres', {
+      startIds: {
+        users: 100,
+        categories: 40,
+        products: 500,
+        orders: 9000,
+      },
+    });
+    const users = table(result, 'users');
+    const categories = table(result, 'categories');
+    const products = table(result, 'products');
+    const orders = table(result, 'orders');
+    const orderItems = table(result, 'order_items');
+    const reviews = table(result, 'reviews');
+
+    expect(users.rows.map((row) => row.id)).toEqual([100, 101, 102, 103, 104]);
+    expect(categories.rows.map((row) => row.id)).toEqual([40, 41, 42]);
+    expect(products.rows.map((row) => row.id)).toEqual([500, 501, 502, 503, 504, 505, 506, 507]);
+    expect(orders.rows.map((row) => row.id)).toEqual([
+      9000, 9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009,
+    ]);
+
+    const userIds = new Set(users.rows.map((row) => row.id));
+    const categoryIds = new Set(categories.rows.map((row) => row.id));
+    const productIds = new Set(products.rows.map((row) => row.id));
+    const orderIds = new Set(orders.rows.map((row) => row.id));
+
+    for (const row of orders.rows) {
+      expect(userIds.has(row.user_id)).toBe(true);
+    }
+    for (const row of products.rows) {
+      expect(categoryIds.has(row.category_id)).toBe(true);
+    }
+    for (const row of orderItems.rows) {
+      expect(orderIds.has(row.order_id)).toBe(true);
+      expect(productIds.has(row.product_id)).toBe(true);
+    }
+    for (const row of reviews.rows) {
+      expect(productIds.has(row.product_id)).toBe(true);
+      expect(userIds.has(row.user_id)).toBe(true);
+    }
+  });
+
+  it('uses configured start IDs for foreign keys when auto-increment IDs are omitted', () => {
+    const result = generateExample('postgres', {
+      includeAutoIncrement: false,
+      startIds: { users: 50 },
+    });
+    const users = table(result, 'users');
+    const orders = table(result, 'orders');
+
+    expect(users.columns).not.toContain('id');
+    for (const row of orders.rows) {
+      expect(row.user_id).toBeGreaterThanOrEqual(50);
+      expect(row.user_id).toBeLessThanOrEqual(54);
+    }
+    expect(result.warnings.join(' ')).toContain('"users" at 50');
   });
 
   it('is reproducible with the same seed and changes unique values with a new seed', () => {

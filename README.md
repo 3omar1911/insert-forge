@@ -10,7 +10,7 @@ InsertForge parses a SQL schema, understands primary keys, unique constraints, a
 - **FK-aware generation** — parent rows are created first and child foreign keys point at real IDs
 - **Composite keys** — composite primary keys and unique constraints are respected
 - **Realistic values** — names, emails, addresses, prices, statuses, timestamps, UUIDs, JSON, enums, and more
-- **Per-table row counts** — set counts manually or with quick presets
+- **Per-table row counts and start IDs** — set counts manually or with quick presets, and choose where integer primary keys begin
 - **Reproducible output** — seeded random generator, with a one-click reroll
 - **Copy / download** — copy the SQL or save it as a `.sql` file
 - **Relationship warnings** — detects missing parent rows, cycles, and impossible unique combinations
@@ -52,7 +52,7 @@ In Vercel, Netlify, or another host, add `VITE_SITE_URL` as an environment varia
 
 1. **Database** — choose PostgreSQL, MySQL, or SQLite.
 2. **Schema** — paste `CREATE TABLE` statements, upload a `.sql` file, or load the example schema.
-3. **Row counts** — choose how many rows each table should receive and adjust generator options.
+3. **Row counts** — choose how many rows each table should receive, set starting integer IDs, and adjust generator options.
 4. **INSERTs** — copy or download the generated statements.
 
 ## Supported schema syntax
@@ -78,7 +78,7 @@ Tables are emitted in topological order. Foreign key values are copied from rows
 - **Self-references** can point at the current row or any previously generated row.
 - **Cycles** are detected and reported. Values are predicted from the parent's deterministic keys, but inserting cyclic rows may still require deferrable constraints.
 - **Missing parent tables** or **0-row parents** produce warnings and placeholder / `NULL` values depending on nullability.
-- **Auto-increment IDs** are included by default so foreign keys are exact. Turn this off to let the database assign IDs; the output then assumes IDs start at 1 and the target tables are empty.
+- **Auto-increment IDs** are included by default so foreign keys are exact. Turn this off to let the database assign IDs; the output then assumes IDs follow the configured start IDs and the target tables are empty. Starting IDs can be set per table whenever the primary key is a single integer column.
 
 ## Project structure
 
@@ -93,6 +93,7 @@ src/
     parser.ts             CREATE TABLE / ALTER TABLE parser
     typeInfo.ts           type normalization and enum resolution
     values.ts             seeded value generation and SQL serialization
+    identifiers.ts        integer primary-key detection for starting IDs
     generator.ts          dependency ordering, FK resolution, INSERT output
     examples.ts           example schemas per dialect
     types.ts              shared TypeScript types

@@ -1,3 +1,4 @@
+import { getIntegerIdColumn } from './identifiers';
 import type {
   ColumnDef,
   Dialect,
@@ -27,6 +28,8 @@ interface KeyGroup {
 interface TableRuntime {
   table: TableDef;
   count: number;
+  startId: number;
+  idColumn?: ColumnDef;
   rows: Record<string, unknown>[];
   columnMap: Map<string, ColumnDef>;
   keyGroups: KeyGroup[];
@@ -52,6 +55,12 @@ function findColumn(table: TableDef, name: string): ColumnDef | undefined {
 
 function actualName(table: TableDef, name: string): string | undefined {
   return findColumn(table, name)?.name;
+}
+
+function resolveStartId(table: TableDef, options: GeneratorOptions): number {
+  const raw = options.startIds?.[table.name];
+  const value = Number.isFinite(raw) ? Math.floor(raw as number) : 1;
+  return Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, value));
 }
 
 function groupKey(columns: string[]): string {
@@ -187,7 +196,7 @@ function predictedParentValue(
   // If the referenced column itself comes from a foreign key, its values are
   // chosen later and cannot be predicted.
   if (parent.fkColumnSet.has(column.name.toLowerCase())) return undefined;
-  return generateUniqueValue(parent.table, column, index, seed);
+  return generateUniqueValue(parent.table, column, index, seed, parent.startId);
 }
 
 function insertColumnsFor(table: TableDef, includeAutoIncrement: boolean): ColumnDef[] {
@@ -285,9 +294,12 @@ export function generateInserts(
       }
     }
     const count = Math.max(0, Math.floor(options.counts[table.name] ?? 0));
+    const idColumn = getIntegerIdColumn(table);
     byName.set(table.name.toLowerCase(), {
       table,
       count,
+      startId: idColumn ? resolveStartId(table, options) : 1,
+      idColumn,
       rows: [],
       columnMap,
       keyGroups: buildKeyGroups(table, tables),
@@ -313,8 +325,19 @@ export function generateInserts(
   }
 
   if (!options.includeAutoIncrement) {
+    const customStarts = tables
+      .map((table) => ({
+        table,
+        startId: resolveStartId(table, options),
+        idColumn: getIntegerIdColumn(table),
+      }))
+      .filter((entry) => entry.idColumn && entry.startId !== 1)
+      .map((entry) => `"${entry.table.name}" at ${entry.startId}`);
+
     warn(
-      'Auto-increment columns are omitted from INSERTs. Foreign keys assume the database assigns IDs starting at 1; run this against empty tables.',
+      customStarts.length > 0
+        ? `Auto-increment columns are omitted from INSERTs. Foreign keys assume the database assigns IDs in insertion order starting at the configured values (${customStarts.join(', ')}); run this against empty tables and set each auto-increment counter accordingly.`
+        : 'Auto-increment columns are omitted from INSERTs. Foreign keys assume the database assigns IDs starting at 1; run this against empty tables.',
     );
   }
 
@@ -356,7 +379,13 @@ export function generateInserts(
           if (!column) continue;
           if (runtime.fkColumnSet.has(columnName.toLowerCase())) continue;
           if (column.generated) continue;
-          row[columnName] = generateUniqueValue(table, column, rowIndex, seed);
+          row[columnName] = generateUniqueValue(
+            table,
+            column,
+            rowIndex,
+            seed,
+            runtime.startId,
+          );
         }
       }
 
@@ -534,7 +563,13 @@ export function generateInserts(
           if (hasOwn(row, columnName)) continue;
           const column = runtime.columnMap.get(columnName.toLowerCase());
           if (!column || column.generated) continue;
-          row[columnName] = generateUniqueValue(table, column, rowIndex, seed);
+          row[columnName] = generateUniqueValue(
+            table,
+            column,
+            rowIndex,
+            seed,
+            runtime.startId,
+          );
         }
       }
 
@@ -546,9 +581,17 @@ export function generateInserts(
         const columnRng = rngFor(seed, table.name, column.name, rowIndex);
         if (column.autoIncrement) {
           if (column.type.category === 'integer' || column.type.category === 'bigint') {
-            row[column.name] = rowIndex + 1;
+            const isIdColumn =
+              runtime.idColumn?.name.toLowerCase() === column.name.toLowerCase();
+            row[column.name] = isIdColumn ? runtime.startId + rowIndex : rowIndex + 1;
           } else {
-            row[column.name] = generateUniqueValue(table, column, rowIndex, seed);
+            row[column.name] = generateUniqueValue(
+              table,
+              column,
+              rowIndex,
+              seed,
+              runtime.startId,
+            );
           }
           continue;
         }
