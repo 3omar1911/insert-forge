@@ -3,14 +3,189 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Dummy Data Generator for Testing — SQL INSERT Generator | InsertForge</title>
     <meta
       name="description"
-      content="Generate realistic dummy INSERT statements from your SQL CREATE TABLE schema."
+      content="Generate realistic dummy data for testing from any SQL schema. Free INSERT generator for PostgreSQL, MySQL, and SQLite with correct foreign keys. No signup."
     />
-    <title>InsertForge — SQL Dummy Data Generator</title>
+    <meta
+      name="keywords"
+      content="dummy data generator, test data generator, dummy data for testing, SQL dummy data, INSERT statement generator, fake data generator, PostgreSQL test data, MySQL test data, SQLite test data, seed database"
+    />
+    <meta name="author" content="InsertForge" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="googlebot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta name="theme-color" content="#0a0f1a" />
+    <meta name="application-name" content="InsertForge" />
+    <meta name="apple-mobile-web-app-title" content="InsertForge" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InsertForge" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Dummy Data Generator for Testing — SQL INSERT Generator" />
+    <meta
+      property="og:description"
+      content="Generate realistic dummy data for testing from any SQL schema. Free INSERT generator for PostgreSQL, MySQL, and SQLite with correct foreign keys."
+    />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InsertForge — SQL dummy data generator for testing" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Dummy Data Generator for Testing — SQL INSERT Generator" />
+    <meta
+      name="twitter:description"
+      content="Generate realistic dummy data for testing from any SQL schema. Free INSERT generator for PostgreSQL, MySQL, and SQLite with correct foreign keys."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+    <meta name="twitter:image:alt" content="InsertForge — SQL dummy data generator for testing" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "__SITE_URL__/#app",
+            "name": "InsertForge",
+            "alternateName": "InsertForge SQL Dummy Data Generator",
+            "url": "__SITE_URL__/",
+            "description": "Free dummy data generator for testing. Generate realistic, foreign-key-correct SQL INSERT statements from CREATE TABLE schemas for PostgreSQL, MySQL, and SQLite.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Generate dummy data for testing",
+              "SQL INSERT statement generator",
+              "PostgreSQL, MySQL, and SQLite support",
+              "Primary key and foreign key aware",
+              "Seeded, reproducible output",
+              "Runs entirely in the browser"
+            ],
+            "screenshot": "__SITE_URL__/og-image.png"
+          },
+          {
+            "@type": "HowTo",
+            "@id": "__SITE_URL__/#howto",
+            "name": "How to generate dummy data for SQL testing",
+            "description": "Create realistic test data from an existing SQL schema and export it as INSERT statements.",
+            "totalTime": "PT2M",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "name": "Choose your database",
+                "text": "Select PostgreSQL, MySQL, or SQLite."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Paste your schema",
+                "text": "Paste your CREATE TABLE statements or upload a .sql file."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Set row counts",
+                "text": "Choose how many rows to generate for each table."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Generate and copy",
+                "text": "Generate the INSERT statements, then copy them or download the SQL file."
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "__SITE_URL__/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I generate dummy data for testing?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Paste your CREATE TABLE statements into InsertForge, choose PostgreSQL, MySQL, or SQLite, set the number of rows you need, and generate copy-ready INSERT statements. You can copy the SQL or download it as a .sql file."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does InsertForge preserve primary and foreign keys?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. InsertForge parses primary keys, unique constraints, and foreign keys, inserts parent tables first, and reuses real parent IDs in child rows. Composite and self-referencing relationships are supported."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which databases are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "InsertForge generates SQL for PostgreSQL, MySQL, and SQLite, including dialect-specific quoting, booleans, timestamps, JSON, enums, and auto-increment behavior."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is my schema uploaded to a server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Parsing and data generation happen entirely in your browser. Your schema and generated data never leave your device."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div
+        style="
+          min-height: 100vh;
+          margin: 0;
+          padding: 72px 24px;
+          background: #0a0f1a;
+          color: #e8eef9;
+          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        "
+      >
+        <div style="max-width: 760px; margin: 0 auto">
+          <h1 style="font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em">
+            InsertForge — SQL dummy data generator for testing
+          </h1>
+          <p style="color: #9fb0c9; font-size: 1rem; line-height: 1.7">
+            Generate realistic dummy data for testing from your <code>CREATE TABLE</code> schema.
+            InsertForge produces foreign-key-correct SQL INSERT statements for PostgreSQL, MySQL,
+            and SQLite.
+          </p>
+          <p style="color: #9fb0c9; font-size: 1rem; line-height: 1.7">
+            Please enable JavaScript to use the interactive generator. Everything runs locally in
+            your browser — your schema is never uploaded.
+          </p>
+        </div>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

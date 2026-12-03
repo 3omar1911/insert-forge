@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Icon, type IconName } from './components/Icons';
+import { SeoContent } from './components/SeoContent';
 import { DIALECT_META, EXAMPLES } from './lib/sql/examples';
 import { generateInserts } from './lib/sql/generator';
 import { parseSchema } from './lib/sql/parser';
@@ -565,14 +566,14 @@ export default function App() {
             CREATE TABLE → INSERT INTO
           </span>
           <h1>
-            Realistic SQL dummy data,
+            SQL dummy data for testing,
             <br />
             <span className="gradient-text">without the busywork.</span>
           </h1>
           <p>
-            Paste your schema, pick a dialect, and choose how many rows you need.
-            InsertForge follows primary keys and foreign keys to write copy-ready
-            INSERT statements with believable values.
+            InsertForge is a free SQL dummy data generator. Paste your CREATE TABLE
+            schema, choose PostgreSQL, MySQL, or SQLite, and get copy-ready INSERT
+            statements with realistic values and correct primary and foreign keys.
           </p>
           <div className="hero-chips">
             <span>
@@ -667,6 +668,8 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {step === 1 && <SeoContent />}
 
         {step === 2 && (
           <section className="panel">
@@ -1110,8 +1113,8 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        <span>InsertForge · SQL dummy data generator</span>
-        <span>No data leaves your browser.</span>
+        <span>InsertForge · SQL dummy data generator for testing</span>
+        <span>PostgreSQL · MySQL · SQLite · No data leaves your browser.</span>
       </footer>
     </div>
   );

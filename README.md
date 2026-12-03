@@ -31,6 +31,23 @@ npm run build  # type-check and create a production build
 npm run preview
 ```
 
+## SEO and sharing
+
+The page includes search-optimized metadata:
+- Title, description, keywords, canonical, robots, and theme-color tags
+- Open Graph and Twitter Card tags for link previews
+- JSON-LD structured data for `WebApplication`, `HowTo`, and `FAQPage`
+- A visible landing section and FAQ targeting “dummy data generator for testing”
+- A 1200×630 social preview image at `public/og-image.png`
+
+Set your production URL before building so canonical, social, robots, and sitemap URLs are absolute:
+
+```bash
+VITE_SITE_URL=https://your-domain.com npm run build
+```
+
+In Vercel, Netlify, or another host, add `VITE_SITE_URL` as an environment variable. The build still works without it (using relative URLs), but `sitemap.xml` is only generated when a site URL is configured. See `.env.example`.
+
 ## How it works
 
 1. **Database** — choose PostgreSQL, MySQL, or SQLite.
@@ -69,6 +86,7 @@ Tables are emitted in topological order. Foreign key values are copied from rows
 src/
   App.tsx                 wizard UI
   components/Icons.tsx    inline SVG icons
+  components/SeoContent.tsx  landing copy and FAQ
   styles.css              dark responsive styling
   lib/sql/
     lexer.ts              SQL tokenizer
@@ -79,6 +97,12 @@ src/
     examples.ts           example schemas per dialect
     types.ts              shared TypeScript types
     __tests__/            parser and generator tests
+public/
+  favicon.svg             site icon
+  og-image.png            1200×630 social preview
+design/
+  og-image.svg            editable source for the social preview
+vite.config.ts            Vite + SEO / sitemap plugin
 ```
 
 ## Tech stack

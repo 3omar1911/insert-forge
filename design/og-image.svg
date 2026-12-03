@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120" />
+      <stop offset="0.55" stop-color="#0a0f1a" />
+      <stop offset="1" stop-color="#07101d" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9bb6ff" />
+      <stop offset="0.55" stop-color="#4ee1c1" />
+      <stop offset="1" stop-color="#c084fc" />
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4e7dff" stop-opacity="0.32" />
+      <stop offset="1" stop-color="#4e7dff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4ee1c1" stop-opacity="0.2" />
+      <stop offset="1" stop-color="#4ee1c1" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1" />
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="28" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect width="1200" height="630" fill="url(#grid)" />
+  <circle cx="1030" cy="110" r="310" fill="url(#glow1)" />
+  <circle cx="180" cy="570" r="330" fill="url(#glow2)" />
+
+  <!-- Brand -->
+  <g transform="translate(72, 54)">
+    <rect width="44" height="44" rx="12" fill="#111b2e" stroke="#2a3d5c" />
+    <g transform="translate(10, 10)" fill="none" stroke="url(#accent)" stroke-width="2.4" stroke-linecap="round">
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+      <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+    </g>
+    <text x="58" y="21" fill="#f2f6ff" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700">InsertForge</text>
+    <text x="58" y="40" fill="#8ea3c2" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" letter-spacing="2.4">SQL DUMMY DATA</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="72" y="210" fill="#f2f6ff" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.5">SQL dummy data</text>
+  <text x="72" y="272" fill="#f2f6ff" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.5">for testing,</text>
+  <text x="72" y="334" fill="url(#accent)" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.5">without the busywork.</text>
+  <text x="72" y="388" fill="#a9b9d3" font-family="DejaVu Sans, Arial, sans-serif" font-size="20">FK-correct INSERTs for PostgreSQL, MySQL &amp; SQLite.</text>
+
+  <!-- Chips -->
+  <g transform="translate(72, 430)" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#c6d3e8">
+    <g>
+      <rect width="126" height="36" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#2a3d5c" />
+      <text x="63" y="23" text-anchor="middle">FK-aware</text>
+    </g>
+    <g transform="translate(140, 0)">
+      <rect width="126" height="36" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#2a3d5c" />
+      <text x="63" y="23" text-anchor="middle">3 dialects</text>
+    </g>
+    <g transform="translate(280, 0)">
+      <rect width="190" height="36" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#2a3d5c" />
+      <text x="95" y="23" text-anchor="middle">100% in-browser</text>
+    </g>
+  </g>
+
+  <!-- Code card -->
+  <g transform="translate(780, 150)" filter="url(#shadow)">
+    <rect width="348" height="330" rx="20" fill="#0d1626" stroke="#243654" />
+    <rect x="1" y="1" width="346" height="42" rx="19" fill="#111c2f" />
+    <circle cx="24" cy="22" r="5" fill="#ff6b6b" />
+    <circle cx="42" cy="22" r="5" fill="#f7c948" />
+    <circle cx="60" cy="22" r="5" fill="#4ee1c1" />
+    <text x="174" y="27" fill="#6f86a8" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12" text-anchor="middle">inserts.sql</text>
+    <g font-family="DejaVu Sans Mono, Consolas, monospace" font-size="13.5">
+      <text x="26" y="82" fill="#5f7ba2">-- Table: users</text>
+      <text x="26" y="110" fill="#9bb6ff">INSERT INTO <tspan fill="#f2f6ff">"users"</tspan></text>
+      <text x="26" y="136" fill="#9bb6ff">  (<tspan fill="#f2f6ff">"id", "email", "created_at"</tspan>)</text>
+      <text x="26" y="162" fill="#9bb6ff">VALUES</text>
+      <text x="26" y="188" fill="#4ee1c1">  (1, <tspan fill="#c084fc">'maya@example.com'</tspan>,</text>
+      <text x="26" y="214" fill="#4ee1c1">   <tspan fill="#f7c948">'2025-04-17 02:22:43'</tspan>),</text>
+      <text x="26" y="240" fill="#4ee1c1">  (2, <tspan fill="#c084fc">'noah@example.com'</tspan>,</text>
+      <text x="26" y="266" fill="#4ee1c1">   <tspan fill="#f7c948">'2025-04-18 09:14:07'</tspan>);</text>
+    </g>
+    <rect x="26" y="292" width="296" height="1" fill="#243654" />
+    <text x="26" y="316" fill="#6f86a8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Ready to run · PostgreSQL · MySQL · SQLite</text>
+  </g>
+
+  <!-- Bottom line -->
+  <text x="72" y="566" fill="#6f86a8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">No signup · No upload · Free forever</text>
+</svg>
