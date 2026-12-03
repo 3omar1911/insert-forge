@@ -48,6 +48,27 @@ VITE_SITE_URL=https://your-domain.com npm run build
 
 In Vercel, Netlify, or another host, add `VITE_SITE_URL` as an environment variable. The build still works without it (using relative URLs), but `sitemap.xml` is only generated when a site URL is configured. See `.env.example`.
 
+## Deploy to GitHub Pages
+
+This repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml`. It runs the tests, builds the app, and deploys `dist/` whenever `main` is pushed.
+
+1. On GitHub, open **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Push to `main`, or run **Actions → Deploy to GitHub Pages → Run workflow**.
+4. The site will be published at `https://<owner>.github.io/<repository>/`.
+
+The workflow uses `actions/configure-pages` to pass the published URL and base path to Vite, so asset paths, canonical/Open Graph tags, `robots.txt`, and `sitemap.xml` work correctly under the repository subpath. For a repository named `<owner>.github.io`, the base path is `/` automatically.
+
+For a manual project-site build:
+
+```bash
+VITE_BASE_PATH=/insert-forge/ \
+VITE_SITE_URL=https://3omar1911.github.io/insert-forge \
+npm run build
+```
+
+GitHub Pages for private repositories requires a plan that supports it; otherwise the repository must be public.
+
 ## How it works
 
 1. **Database** — choose PostgreSQL, MySQL, or SQLite.

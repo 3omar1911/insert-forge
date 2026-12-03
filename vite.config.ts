@@ -3,6 +3,13 @@ import react from '@vitejs/plugin-react';
 
 const SITE_URL_TOKEN = '__SITE_URL__';
 
+function normalizeBasePath(value: string | undefined): string {
+  const trimmed = (value ?? '/').trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const path = trimmed.replace(/^\/+/, '').replace(/\/+$/, '');
+  return path ? `/${path}/` : '/';
+}
+
 function seoPlugin(siteUrl: string): Plugin {
   const base = siteUrl.trim().replace(/\/+$/, '');
   if (base && !/^https?:\/\/[^"'\s]+$/i.test(base)) {
@@ -67,6 +74,7 @@ function seoPlugin(siteUrl: string): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
+    base: normalizeBasePath(env.VITE_BASE_PATH),
     plugins: [react(), seoPlugin(env.VITE_SITE_URL ?? '')],
   };
 });
