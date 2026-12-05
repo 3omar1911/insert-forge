@@ -10,6 +10,20 @@ function normalizeBasePath(value: string | undefined): string {
   return path ? `/${path}/` : '/';
 }
 
+function resolveSiteUrl(env: Record<string, string>): string {
+  const explicit = (env.VITE_SITE_URL ?? '').trim();
+  if (explicit) return explicit;
+
+  // Vercel exposes the stable production hostname during the build.
+  const vercelHost = (
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ??
+    process.env.VERCEL_URL ??
+    ''
+  ).trim();
+  if (!vercelHost) return '';
+  return /^https?:\/\//i.test(vercelHost) ? vercelHost : `https://${vercelHost}`;
+}
+
 function seoPlugin(siteUrl: string): Plugin {
   const base = siteUrl.trim().replace(/\/+$/, '');
   if (base && !/^https?:\/\/[^"'\s]+$/i.test(base)) {
@@ -75,6 +89,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
     base: normalizeBasePath(env.VITE_BASE_PATH),
-    plugins: [react(), seoPlugin(env.VITE_SITE_URL ?? '')],
+    plugins: [react(), seoPlugin(resolveSiteUrl(env))],
   };
 });

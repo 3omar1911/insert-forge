@@ -46,28 +46,22 @@ Set your production URL before building so canonical, social, robots, and sitema
 VITE_SITE_URL=https://your-domain.com npm run build
 ```
 
-In Vercel, Netlify, or another host, add `VITE_SITE_URL` as an environment variable. The build still works without it (using relative URLs), but `sitemap.xml` is only generated when a site URL is configured. See `.env.example`.
+On Vercel, the production hostname is detected automatically. For a custom domain or another host, add `VITE_SITE_URL` as an environment variable. The build still works without it (using relative URLs), but `sitemap.xml` is only generated when a site URL is configured. See `.env.example`.
 
-## Deploy to GitHub Pages
+## Deploy to Vercel
 
-This repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml`. It runs the tests, builds the app, and deploys `dist/` whenever `main` is pushed.
+This repository includes `vercel.json`, which tells Vercel to run `npm run build` and publish `dist/`.
 
-1. On GitHub, open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Push to `main`, or run **Actions → Deploy to GitHub Pages → Run workflow**.
-4. The site will be published at `https://<owner>.github.io/<repository>/`.
+1. Push the repository to GitHub.
+2. In Vercel, choose **Add New → Project** and import the repository.
+3. Keep the detected **Vite** framework preset. Confirm:
+   - Build command: `npm run build`
+   - Output directory: `dist`
+4. Deploy.
 
-The workflow uses `actions/configure-pages` to pass the published URL and base path to Vite, so asset paths, canonical/Open Graph tags, `robots.txt`, and `sitemap.xml` work correctly under the repository subpath. For a repository named `<owner>.github.io`, the base path is `/` automatically.
+Vercel exposes its production hostname during the build, so canonical links, Open Graph URLs, and `sitemap.xml` are configured automatically. If you use a custom domain, add `VITE_SITE_URL` under **Settings → Environment Variables** for Production with the final URL (for example `https://your-domain.com`). Leave `VITE_BASE_PATH` unset on Vercel so the app is served from the domain root.
 
-For a manual project-site build:
-
-```bash
-VITE_BASE_PATH=/insert-forge/ \
-VITE_SITE_URL=https://3omar1911.github.io/insert-forge \
-npm run build
-```
-
-GitHub Pages for private repositories requires a plan that supports it; otherwise the repository must be public.
+If Google Search Console asks for an HTML verification file, place it in `public/` and deploy. Vercel will serve it from the site root, for example `https://<domain>/google-verification-file.html`.
 
 ## How it works
 
@@ -118,12 +112,14 @@ src/
     generator.ts          dependency ordering, FK resolution, INSERT output
     examples.ts           example schemas per dialect
     types.ts              shared TypeScript types
-    __tests__/            parser and generator tests
+    __tests__/            parser, generator, and identifier tests
 public/
   favicon.svg             site icon
   og-image.png            1200×630 social preview
+  google6ff6489f532e5d92.html  Google Search Console verification
 design/
   og-image.svg            editable source for the social preview
+vercel.json               Vercel build settings
 vite.config.ts            Vite + SEO / sitemap plugin
 ```
 
